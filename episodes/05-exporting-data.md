@@ -81,54 +81,22 @@ An important note for backwards compatibility: you can open CSVs in Excel!
 
 ## A Note on Cross-platform Operability
 
-By default, most coding and statistical environments expect UNIX-style line endings (ASCII `LF` character) as representing line breaks.  However, Windows uses an alternate line ending signifier (ASCII `CR LF` characters) by default for legacy compatibility with Teletype-based systems..
+CSV exporters can use different line endings between records. [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180.html#section-2)
+describes a carriage return followed by a line feed (`CRLF`) as the record
+separator. Files may also use a line feed alone (`LF`). A quoted field can
+contain a line break of its own, so a line in a text editor is not always
+one CSV record.
 
-As such, when exporting to CSV using Excel, your data in text format will look like this:
+Try opening [this sample CSV with a multiline note](https://spreadsheettoapp.ai/examples/csv-notes-multiline.csv)
+in a spreadsheet or CSV reader. A text editor shows five lines including the
+header. The CSV reader should show four columns and three data records. The
+note for `ML-102` should occupy one cell, with both parts on separate lines.
 
-```
-data1,data2<CR><LF>1,2<CR><LF>4,5<CR><LF>
-```
-
-When opening your CSV file in Excel again, it will parse it as follows:
-
-![](fig/NewLine_example.png){alt='CR LF'}
-
-However, if you open your CSV file on a different system that does not parse the `CR` character it will interpret your CSV file differently:
-
-Your data in text format then look like this:
-
-```
-data1,data2<CR>
-1,2<CR>
-…
-```
-
-You will then see a weird character or possibly the string `CR` or `\r`:
-
-![](fig/NewLine_example2.png){alt='no CR LF'}
-
-thus causing terrible things to happen to your data.  For example, `2\r` is not a valid integer, and thus will throw an error (if you're lucky) when you attempt to operate on it in R or Python.  Note that this happens on Excel for macOS as well as Windows, due to legacy Windows compatibility.
-
-There are a handful of solutions for enforcing uniform UNIX-style line endings on your exported CSVs:
-
-1. When exporting from Excel, save as a "Windows comma separated (.csv)" file
-
-2. If you store your data file under version control (which you should be doing!) using Git, edit the `.git/config` file in your repository to automatically translate `\r\n` line endings into `\n`.
-  Add the following to the file ([see the detailed tutorial](https://nicercode.github.io/blog/2013-04-30-excel-and-line-endings)):
-  
-  ```
-  [filter "cr"]
-  clean = LC_CTYPE=C awk '{printf(\"%s\\n\", $0)}' | LC_CTYPE=C tr '\\r' '\\n'
-  smudge = tr '\\n' '\\r'`
-  ```
-  
-  and then create a file `.gitattributes` that contains the line:
-  
-  ```
-  *.csv filter=cr
-  ```
-
-3. Use [dos2unix](https://dos2unix.sourceforge.net/) (available on OSX, \*nix, and Cygwin) on local files to standardize line endings.
+If a downstream tool needs a different record separator, keep the original
+export and use a CSV-aware reader and writer on a copy. Check the headers,
+record count, and fields with embedded line breaks after writing. Replacing
+line endings throughout the raw file can also change the text inside a
+quoted field.
 
 #### A note on Python and `xls`
 
